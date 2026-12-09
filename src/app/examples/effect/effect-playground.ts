@@ -1,6 +1,7 @@
 import {
   button,
   craftComponent,
+  withProviders,
   div,
   forNode,
   heading,
@@ -95,11 +96,11 @@ export const { EffectPlaygroundView, provideEffectPlaygroundView } =
               return yield* list;
             }),
         },
-        (context) =>
-          craftPipe(
+        function* (context) {
+          yield* craftPipe(
             context,
-            (nextContext) =>
-              craftPipe(
+            function* (nextContext) {
+              yield* craftPipe(
                 nextContext,
                 insertReactOnMutation(addTodo, {
                   reload: { onMutationResolved: true },
@@ -107,17 +108,18 @@ export const { EffectPlaygroundView, provideEffectPlaygroundView } =
                 insertReactOnMutation(toggleTodoMutation, {
                   reload: { onMutationResolved: true },
                 }),
-              ),
-            (nextContext) =>
-              insertReactOnMutation(removeTodoMutation, {
-                reload: { onMutationResolved: true },
-              })(nextContext),
-          ),
+              );
+            },
+            insertReactOnMutation(removeTodoMutation, {
+              reload: { onMutationResolved: true },
+            }),
+          );
+        },
       );
-      const titleInput = yield* state('titleInput', '', ({ set }) => ({
-        setTitle: (value: string) => set(value),
-        clearTitle: () => set(''),
-      }));
+      const titleInput = yield* state('titleInput', '', function* ({ set }) {
+        yield* craftMethod('setTitle', (value: string) => set(value));
+        yield* craftMethod('clearTitle', () => set(''));
+      });
       yield* craftMethod('add', function* () {
         const title = (yield* titleInput()).trim();
         if (!title) return;
@@ -129,9 +131,6 @@ export const { EffectPlaygroundView, provideEffectPlaygroundView } =
 
 const EffectPlaygroundComponent = craftComponent(
   'EffectPlaygroundComponent',
-  {
-    providers: [provideEffectPlaygroundView()],
-  },
   function* () {
     return div({ class: example.card, 'data-exampleTint': 'sky' }, [
       heading({ class: example.title }, 'Effect Playground'),
@@ -270,6 +269,6 @@ const EffectPlaygroundComponent = craftComponent(
       ]),
     ]);
   },
-);
+).pipe(withProviders([provideEffectPlaygroundView()]));
 
 export default EffectPlaygroundComponent;

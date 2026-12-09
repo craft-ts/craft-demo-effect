@@ -1,5 +1,6 @@
 import {
   craftComponent,
+  withProviders,
   div,
   heading,
   ifNode,
@@ -7,7 +8,7 @@ import {
   span,
   strong,
 } from '@craft-ts/component';
-import { craftService, craftComputed, craftUse } from '@craft-ts/core';
+import { craftService, craftComputed } from '@craft-ts/core';
 import { queryEffect } from '@craft-ts/effect';
 import { loadTeamOverview } from '../../shared/access-domain';
 import { example } from '../../effect-demo.style';
@@ -27,41 +28,30 @@ export const { EffectLayerScopeView, provideEffectLayerScopeView } =
           params: () => 'support',
           loader: () => loadTeamOverview,
         },
-        ({ resource }) => ({
-          teamName: craftUse(
-            craftComputed('teamName', function* () {
-              return (yield* resource.value())?.teamName ?? '…';
-            }),
-          ),
-          viewerName: craftUse(
-            craftComputed('viewerName', function* () {
-              return (yield* resource.value())?.viewerName ?? '…';
-            }),
-          ),
-          viewerAccess: craftUse(
-            craftComputed('viewerAccess', function* () {
-              return (yield* resource.value())?.viewerAccess ?? '…';
-            }),
-          ),
-          memberNames: craftUse(
-            craftComputed('memberNames', function* () {
-              return (
-                (yield* resource.value())?.members
-                  .map((member: { readonly name: string }) => member.name)
-                  .join(', ') ?? '…'
-              );
-            }),
-          ),
-        }),
+        function* ({ resource }) {
+          yield* craftComputed('teamName', function* () {
+            return (yield* resource.value())?.teamName ?? '…';
+          });
+          yield* craftComputed('viewerName', function* () {
+            return (yield* resource.value())?.viewerName ?? '…';
+          });
+          yield* craftComputed('viewerAccess', function* () {
+            return (yield* resource.value())?.viewerAccess ?? '…';
+          });
+          yield* craftComputed('memberNames', function* () {
+            return (
+              (yield* resource.value())?.members
+                .map((member: { readonly name: string }) => member.name)
+                .join(', ') ?? '…'
+            );
+          });
+        },
       );
     },
   );
 
 const EffectLayerScopeComponent = craftComponent(
   'EffectLayerScopeComponent',
-  {
-    providers: [provideEffectLayerScopeView()],
-  },
   function* () {
     return div({ class: example.card, 'data-exampleTint': 'green' }, [
       heading({ class: example.title }, 'Team overview'),
@@ -110,6 +100,6 @@ const EffectLayerScopeComponent = craftComponent(
       ]),
     ]);
   },
-);
+).pipe(withProviders([provideEffectLayerScopeView()]));
 
 export default EffectLayerScopeComponent;

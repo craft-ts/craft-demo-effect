@@ -1,6 +1,7 @@
 import {
   button,
   craftComponent,
+  withProviders,
   div,
   heading,
   ifNode,
@@ -8,7 +9,7 @@ import {
   span,
   strong,
 } from '@craft-ts/component';
-import { craftService, craftComputed, craftUse } from '@craft-ts/core';
+import { craftService, craftComputed } from '@craft-ts/core';
 import { queryEffect } from '@craft-ts/effect';
 import { checkUserAccess } from '../../shared/access-domain';
 import { example } from '../../effect-demo.style';
@@ -27,31 +28,21 @@ export const { EffectSharedServiceView, provideEffectSharedServiceView } =
           method: (userId: string) => userId,
           loader: ({ params }) => checkUserAccess(params),
         },
-        ({ resource }) => ({
-          hasDecision: craftUse(
-            craftComputed('hasDecision', () => resource.hasValue()),
-          ),
-          showUnknown: craftUse(
-            craftComputed('showUnknown', function* () {
-              return !(yield* resource.isLoading()) && !resource.hasValue();
-            }),
-          ),
-          userName: craftUse(
-            craftComputed('userName', function* () {
-              return (yield* resource.value())?.user.name ?? '…';
-            }),
-          ),
-          accessLabel: craftUse(
-            craftComputed('accessLabel', function* () {
-              return (yield* resource.value())?.label ?? '…';
-            }),
-          ),
-          accessReason: craftUse(
-            craftComputed('accessReason', function* () {
-              return (yield* resource.value())?.reason ?? '…';
-            }),
-          ),
-        }),
+        function* ({ resource }) {
+          yield* craftComputed('hasDecision', () => resource.hasValue());
+          yield* craftComputed('showUnknown', function* () {
+            return !(yield* resource.isLoading()) && !resource.hasValue();
+          });
+          yield* craftComputed('userName', function* () {
+            return (yield* resource.value())?.user.name ?? '…';
+          });
+          yield* craftComputed('accessLabel', function* () {
+            return (yield* resource.value())?.label ?? '…';
+          });
+          yield* craftComputed('accessReason', function* () {
+            return (yield* resource.value())?.reason ?? '…';
+          });
+        },
       );
 
       yield* accessQuery.call('user-ada'); // trigger first call
@@ -60,9 +51,6 @@ export const { EffectSharedServiceView, provideEffectSharedServiceView } =
 
 const EffectSharedServiceComponent = craftComponent(
   'EffectSharedServiceComponent',
-  {
-    providers: [provideEffectSharedServiceView()],
-  },
   function* () {
     return div({ class: example.card, 'data-exampleTint': 'blue' }, [
       heading({ class: example.title }, 'Check access rights'),
@@ -163,6 +151,6 @@ const EffectSharedServiceComponent = craftComponent(
       ]),
     ]);
   },
-);
+).pipe(withProviders([provideEffectSharedServiceView()]));
 
 export default EffectSharedServiceComponent;
